@@ -1,0 +1,74 @@
+name: Dependabot merge
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  statuses: read
+
+concurrency:
+  group: dependabot-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  merge:
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.head_ref, 'dependabot/npm_and_yarn/') &&
+      !github.event.pull_request.draft && github.event.pull_request.commits == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # This job has write access. Never check out or execute the PR here.
+      - name: Verify the Dependabot commit and read update types
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      - name: Merge only non-major npm updates with passing checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          UPDATES: ${{ steps.metadata.outputs.updated-dependencies-json }}
+        run: |
+          if ! jq -e 'length > 0 and all(.[]; .packageEcosystem == "npm_and_yarn" and
+            (.updateType == "version-update:semver-patch" or .updateType == "version-update:semver-minor"))' <<< "$UPDATES" >/dev/null; then
+            echo 'Leaving major or unclassified updates for manual review.'
+            exit 0
+          fi
+
+          # main has no required checks. Wait for the expected checks to register,
+          # and fail closed on any other non-success, including a skipped check.
+          while true; do
+            pr=$(gh pr view "$PR" --json state,headRefOid,baseRefName,isDraft,latestReviews,files,statusCheckRollup)
+            if ! jq -e --arg sha "$SHA" '
+              .state == "OPEN" and .headRefOid == $sha and .baseRefName == "main" and (.isDraft | not) and
+              all(.latestReviews[]; .state != "CHANGES_REQUESTED") and
+              (.files | length > 0 and all(.[]; .path | test("^package(-lock)?[.]json$")))
+            ' <<< "$pr" >/dev/null; then
+              echo 'PR changed or needs manual review.'
+              exit 0
+            fi
+            result=$(jq -r '
+              .statusCheckRollup | map(select(.workflowName != "Dependabot merge")) |
+              map(.name // .context) as $names |
+              ["CodeQL", "Vercel", "Vercel Preview Comments", "GitGuardian Security Checks"] as $required |
+              if any(.[]; (.status == "COMPLETED" and .conclusion != "SUCCESS") or
+                           .state == "ERROR" or .state == "FAILURE") then "blocked"
+              elif ($required - $names == []) and all(.[]; (.conclusion // .state) == "SUCCESS") then "ready"
+              else "waiting" end
+            ' <<< "$pr")
+            case "$result" in
+              ready) gh pr merge "$PR" --squash --match-head-commit "$SHA"; exit 0 ;;
+              blocked) echo 'A check did not pass. Leaving the PR open.'; exit 0 ;;
+              waiting) sleep 15 ;;
+              *) exit 1 ;;
+            esac
+          done

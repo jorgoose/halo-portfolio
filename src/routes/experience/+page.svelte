@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import RadioWidget from '$lib/RadioWidget.svelte';
+  import RadioWidget from '#lib/RadioWidget.svelte';
   
   let crtMode = false;
 

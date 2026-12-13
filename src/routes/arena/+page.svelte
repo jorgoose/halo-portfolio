@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
-  import type { HudSnapshot } from '$lib/arena/types';
-  import type { GameManager } from '$lib/arena/GameManager';
+  import type { HudSnapshot } from '#lib/arena/types.ts';
+  import type { GameManager } from '#lib/arena/GameManager.ts';
 
   let engineLoading = false;
   let engineReady = false;
@@ -39,7 +39,7 @@
     engineLoading = true;
 
     try {
-      const { initGameManager } = await import('$lib/arena/GameManager');
+      const { initGameManager } = await import('#lib/arena/GameManager.ts');
       canvas.style.display = 'block';
 
       gameManager = await initGameManager(canvas, onHudUpdate);

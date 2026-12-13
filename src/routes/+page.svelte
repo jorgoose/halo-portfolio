@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onMount } from 'svelte';
-import RadioWidget from '$lib/RadioWidget.svelte';
+import { resolve } from '$app/paths';
+import RadioWidget from '#lib/RadioWidget.svelte';
 
 let crtMode = false;
 let videoAutoplayFailed = false;
@@ -13,7 +14,7 @@ const menuItems = [
   { label: 'SKILLS', link: '/skills' },
   { label: 'CONTACT', link: '/contact' },
   { label: 'ARENA', link: '/arena' }
-];
+] as const;
 
 function toggleCrtMode() {
   crtMode = !crtMode;
@@ -173,7 +174,7 @@ onMount(() => {
       </div>
       <ul class="menu">
         {#each menuItems as item}
-          <li><a href={item.link}>{item.label}</a></li>
+          <li><a href={resolve(item.link)}>{item.label}</a></li>
         {/each}
       </ul>
       <div class="tv-stand"></div>
@@ -217,7 +218,7 @@ onMount(() => {
     </div>
     <ul class="menu">
       {#each menuItems as item}
-        <li><a href={item.link}>{item.label}</a></li>
+        <li><a href={resolve(item.link)}>{item.label}</a></li>
       {/each}
     </ul>
   </div>

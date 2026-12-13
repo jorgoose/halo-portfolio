@@ -1,4 +1,4 @@
-import { dev } from '$app/environment';
+import { dev } from '$app/env';
 
 const R2_BASE = 'https://pub-cfd1b536da7f445ea0edcd97b6b9b139.r2.dev';
 

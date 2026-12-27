@@ -49,7 +49,7 @@
 	},
 	"dependencies": {
 		"@babylonjs/core": "^8.53.0",
-		"@babylonjs/loaders": "^8.53.0"
+		"@babylonjs/loaders": "^9.40.0"
 	},
 	"overrides": {
 		"@tailwindcss/typography": {

@@ -6,6 +6,7 @@ on:
     types: [opened, reopened, synchronize, ready_for_review]
 
 permissions:
+  actions: read # gh pr view resolves workflow names for statusCheckRollup.
   contents: write
   pull-requests: write
   checks: read
